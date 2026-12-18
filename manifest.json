@@ -1,6 +1,7 @@
 {
   "name": "Hydro32 Water Tracker",
   "short_name": "Hydro32",
+  "version": "0.0.1",
   "description": "Offline daily water intake calendar in 32 oz increments toward a 128 oz goal.",
   "start_url": "./",
   "scope": "./",
