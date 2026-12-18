@@ -1,0 +1,1943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0284c7" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Hydro32" />
+  <title>Hydro32 — Daily Water Intake Calendar</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230284c7'/%3E%3Cpath d='M32 12C32 12 16 30.2 16 41a16 16 0 0 0 32 0C48 30.2 32 12 32 12Z' fill='%23e0f2fe'/%3E%3Cpath d='M25 41a7 7 0 0 0 7 7' stroke='%230284c7' stroke-width='3.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230284c7'/%3E%3Cpath d='M90 34C90 34 45 85 45 115a45 45 0 0 0 90 0C135 85 90 34 90 34Z' fill='%23e0f2fe'/%3E%3Cpath d='M70 115a20 20 0 0 0 20 20' stroke='%230284c7' stroke-width='10' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #f1f7fb;
+      --surface: #ffffff;
+      --surface-soft: #e8f4fa;
+      --border: #d7e8f3;
+      --text: #0f172a;
+      --text-muted: #52677d;
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --accent: #0d9488;
+      --danger: #dc2626;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow-sm: 0 2px 8px rgba(2, 132, 199, 0.06);
+      --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.07);
+
+      /* Hydration tiers (32 oz increments) */
+      --tier-0-bg: #f4f8fb;
+      --tier-0-fg: #475569;
+      --tier-1-bg: #e0f2fe;
+      --tier-1-fg: #0369a1;
+      --tier-2-bg: #bae6fd;
+      --tier-2-fg: #075985;
+      --tier-3-bg: #38bdf8;
+      --tier-3-fg: #ffffff;
+      --tier-4-bg: linear-gradient(135deg, #0284c7 0%, #0d9488 100%);
+      --tier-4-fg: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.14), transparent 42%),
+        radial-gradient(circle at 92% 10%, rgba(13, 148, 136, 0.10), transparent 36%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    button, select, input {
+      font-family: inherit;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 16px 14px 40px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 55%, #0d9488 100%);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(2, 132, 199, 0.28);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.18rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      margin: 0;
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin: 2px 0 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.14s ease, background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+      position: relative;
+    }
+
+    .icon-btn:hover {
+      border-color: #93c5fd;
+      color: var(--primary);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    .icon-btn.active {
+      background: #e0f2fe;
+      color: var(--primary-dark);
+      border-color: #7dd3fc;
+    }
+
+    .notif-dot {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--accent);
+      border: 2px solid var(--surface);
+      display: none;
+    }
+
+    .icon-btn.has-reminder .notif-dot {
+      display: block;
+    }
+
+    /* Card base */
+    .card {
+      background: var(--surface);
+      border: 1px solid rgba(215, 232, 243, 0.9);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    /* Hero Logger */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 18px;
+      align-items: center;
+    }
+
+    .ring-wrap {
+      position: relative;
+      width: 118px;
+      height: 118px;
+      flex-shrink: 0;
+    }
+
+    .ring-svg {
+      width: 118px;
+      height: 118px;
+      transform: rotate(-90deg);
+    }
+
+    .ring-track {
+      fill: none;
+      stroke: #e2eff7;
+      stroke-width: 10;
+    }
+
+    .ring-progress {
+      fill: none;
+      stroke: url(#waterGrad);
+      stroke-width: 10;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .ring-oz {
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      color: var(--text);
+    }
+
+    .ring-unit {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .hero-content {
+      min-width: 0;
+    }
+
+    .hero-date-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .hero-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--primary);
+    }
+
+    .goal-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: var(--primary-dark);
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .goal-badge.complete {
+      background: linear-gradient(135deg, #0284c7, #0d9488);
+      color: #fff;
+    }
+
+    .hero-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      margin: 0 0 10px;
+      color: var(--text);
+    }
+
+    /* 4 x 32 oz bottle slots */
+    .slots {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .slot {
+      height: 36px;
+      border-radius: 10px;
+      border: 1.5px dashed #bfd8ea;
+      background: #f6fbfe;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #64748b;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+
+    .slot.filled {
+      border: 1.5px solid transparent;
+      background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 10px rgba(2, 132, 199, 0.22);
+      animation: splashPop 0.36s ease;
+    }
+
+    .slot.filled.complete-slot {
+      background: linear-gradient(135deg, #0284c7 0%, #0d9488 100%);
+    }
+
+    @keyframes splashPop {
+      0% { transform: scale(0.88); }
+      55% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      flex: 1;
+      min-width: 140px;
+      height: 46px;
+      border: none;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 60%, #0d9488 100%);
+      color: #ffffff;
+      font-size: 0.96rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(2, 132, 199, 0.28);
+      transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.04);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.96);
+    }
+
+    .btn-secondary {
+      height: 46px;
+      padding: 0 15px;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #f0f9ff;
+      border-color: #93c5fd;
+    }
+
+    .btn-secondary:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-ghost-danger {
+      height: 46px;
+      padding: 0 12px;
+      border: 1px solid transparent;
+      border-radius: 13px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-ghost-danger:hover:not(:disabled) {
+      color: var(--danger);
+      background: #fef2f2;
+    }
+
+    .btn-ghost-danger:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .bonus-note {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin-top: 8px;
+      min-height: 18px;
+    }
+
+    /* Stats Row */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid rgba(215, 232, 243, 0.9);
+      border-radius: 16px;
+      padding: 12px 12px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .stat-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stat-value {
+      font-size: 1.24rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      line-height: 1.15;
+    }
+
+    .stat-sub {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Calendar Card */
+    .cal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .cal-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .cal-month-title {
+      font-size: 1.08rem;
+      font-weight: 800;
+      margin: 0;
+      letter-spacing: -0.015em;
+    }
+
+    .today-chip {
+      border: 1px solid #bae6fd;
+      background: #e0f2fe;
+      color: var(--primary-dark);
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      cursor: pointer;
+    }
+
+    .today-chip:hover {
+      background: #bae6fd;
+    }
+
+    .cal-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .cal-nav-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .cal-nav-btn:hover {
+      background: #f0f9ff;
+      border-color: #93c5fd;
+    }
+
+    .weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .weekday {
+      text-align: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 2px 0;
+    }
+
+    .days-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+
+    .day-cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      border: 1.5px solid transparent;
+      background: var(--tier-0-bg);
+      color: var(--tier-0-fg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 3px;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      user-select: none;
+    }
+
+    .day-cell:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 10px rgba(2, 132, 199, 0.12);
+    }
+
+    .day-cell:active {
+      transform: scale(0.94);
+    }
+
+    .day-cell.empty {
+      background: transparent;
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .day-cell.future {
+      opacity: 0.52;
+    }
+
+    .day-cell.tier-1 {
+      background: var(--tier-1-bg);
+      color: var(--tier-1-fg);
+    }
+
+    .day-cell.tier-2 {
+      background: var(--tier-2-bg);
+      color: var(--tier-2-fg);
+    }
+
+    .day-cell.tier-3 {
+      background: var(--tier-3-bg);
+      color: var(--tier-3-fg);
+    }
+
+    .day-cell.tier-4 {
+      background: var(--tier-4-bg);
+      color: var(--tier-4-fg);
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+    }
+
+    .day-cell.is-today {
+      border-color: #0284c7;
+    }
+
+    .day-cell.is-selected {
+      box-shadow: 0 0 0 2.5px #0f172a;
+      z-index: 1;
+    }
+
+    .day-num {
+      font-size: 0.88rem;
+      font-weight: 700;
+      line-height: 1.05;
+    }
+
+    .day-oz {
+      font-size: 0.62rem;
+      font-weight: 700;
+      margin-top: 2px;
+      line-height: 1;
+      opacity: 0.92;
+    }
+
+    .day-check {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 11px;
+      height: 11px;
+      display: grid;
+      place-items: center;
+      opacity: 0.95;
+    }
+
+    /* Legend */
+    .legend {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid #e6f0f7;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .legend-items {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 600;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 4px;
+      display: inline-block;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+    }
+
+    /* Reminder strip */
+    .reminder-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #e8f5fc;
+      border: 1px solid #c6e6f8;
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      color: #075985;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .reminder-strip-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+
+    .reminder-strip button {
+      border: none;
+      background: #ffffff;
+      color: var(--primary-dark);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 9px;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 1.08rem;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .field select,
+    .field input[type="time"] {
+      width: 100%;
+      height: 42px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: #f8fbfd;
+      padding: 0 12px;
+      font-size: 0.92rem;
+      color: var(--text);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f4f9fc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .toggle-row strong {
+      display: block;
+      font-size: 0.9rem;
+    }
+
+    .toggle-row span {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .switch {
+      position: relative;
+      width: 48px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #cbd5e1;
+      border-radius: 999px;
+      transition: 0.2s;
+      cursor: pointer;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      height: 22px;
+      width: 22px;
+      left: 3px;
+      top: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.16);
+    }
+
+    .switch input:checked + .slider {
+      background: var(--primary);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(20px);
+    }
+
+    .modal-note {
+      font-size: 0.76rem;
+      line-height: 1.45;
+      color: var(--text-muted);
+      background: #f4f9fc;
+      border-radius: 11px;
+      padding: 10px 12px;
+      margin: 12px 0;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .steps-list {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--text);
+      font-size: 0.88rem;
+      line-height: 1.6;
+    }
+
+    .steps-list li {
+      margin-bottom: 8px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translate(-50%, 16px);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 11px 16px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.28);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 80;
+      max-width: calc(100vw - 28px);
+      text-align: center;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .toast.water-alert {
+      background: linear-gradient(135deg, #0284c7, #0d9488);
+    }
+
+    /* Responsive tweaks */
+    @media (max-width: 580px) {
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .hero-grid {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        text-align: center;
+      }
+
+      .hero-content {
+        width: 100%;
+      }
+
+      .hero-date-row {
+        justify-content: center;
+      }
+
+      .day-oz {
+        font-size: 0.56rem;
+      }
+
+      .day-cell {
+        border-radius: 10px;
+      }
+    }
+
+    @media (max-width: 390px) {
+      .app {
+        padding: 12px 10px 32px;
+      }
+      .card {
+        padding: 14px;
+      }
+      .days-grid, .weekdays {
+        gap: 4px;
+      }
+      .day-check {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2.5C12 2.5 5 10.6 5 15.5a7 7 0 0 0 14 0C19 10.6 12 2.5 12 2.5Zm-2.5 14a3 3 0 0 1-1.5-2.6c0-.4.3-.7.7-.7s.7.3.7.7c0 .6.3 1.1.8 1.4.3.2.4.7.2 1-.2.3-.6.4-.9.2Z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Hydro32</h1>
+          <p class="brand-sub">32 oz increments · 128 oz (1 gal) daily goal</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn active" id="soundToggleBtn" title="Toggle water sound effects" aria-label="Toggle water sound effects">
+          <svg id="soundOnIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="soundOffIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+        <button class="icon-btn" id="reminderBtn" title="Hydration reminders" aria-label="Hydration reminders">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+          <span class="notif-dot" aria-hidden="true"></span>
+        </button>
+        <button class="icon-btn" id="shortcutBtn" title="Add to home screen guide" aria-label="Add to home screen guide">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="2" width="12" height="20" rx="2.5" ry="2.5"></rect>
+            <line x1="12" y1="18" x2="12.01" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Active Reminder Banner -->
+    <div class="reminder-strip" id="reminderStrip" style="display:none">
+      <div class="reminder-strip-left">
+        <span>💧</span>
+        <span id="reminderStripText">Reminders active every 2 hrs</span>
+      </div>
+      <button type="button" id="manageReminderStripBtn">Settings</button>
+    </div>
+
+    <!-- Hero / Quick-Log Card for Selected Day -->
+    <section class="card" aria-label="Daily water intake logger">
+      <div class="hero-grid">
+        <div class="ring-wrap">
+          <svg class="ring-svg" viewBox="0 0 120 120" aria-hidden="true">
+            <defs>
+              <linearGradient id="waterGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#38bdf8" />
+                <stop offset="55%" stop-color="#0284c7" />
+                <stop offset="100%" stop-color="#0d9488" />
+              </linearGradient>
+            </defs>
+            <circle class="ring-track" cx="60" cy="60" r="50" />
+            <circle class="ring-progress" id="ringProgress" cx="60" cy="60" r="50" />
+          </svg>
+          <div class="ring-center">
+            <div class="ring-oz" id="heroOz">0</div>
+            <div class="ring-unit">of 128 oz</div>
+          </div>
+        </div>
+
+        <div class="hero-content">
+          <div class="hero-date-row">
+            <span class="hero-label" id="selectedLabel">Today</span>
+            <span class="goal-badge" id="goalBadge">0 / 4 bottles</span>
+          </div>
+          <h2 class="hero-title" id="selectedDateHeading">—</h2>
+
+          <div class="slots" id="bottleSlots" role="group" aria-label="32 oz bottle slots">
+            <!-- Populated by JS -->
+          </div>
+
+          <div class="hero-actions">
+            <button type="button" class="btn-primary" id="add32Btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              Add 32 oz
+            </button>
+            <button type="button" class="btn-secondary" id="sub32Btn" aria-label="Remove 32 oz">−32 oz</button>
+            <button type="button" class="btn-ghost-danger" id="clearDayBtn" title="Reset this day to 0 oz">Reset</button>
+          </div>
+          <div class="bonus-note" id="bonusNote"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stats Row -->
+    <section class="stats-grid" aria-label="Hydration stats and streaks">
+      <div class="stat-card">
+        <span class="stat-label">Current Streak</span>
+        <span class="stat-value" id="currentStreakVal">0d</span>
+        <span class="stat-sub">128+ oz days</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Best Streak</span>
+        <span class="stat-value" id="bestStreakVal">0d</span>
+        <span class="stat-sub">All-time record</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Daily Average</span>
+        <span class="stat-value" id="monthAvgVal">0 oz</span>
+        <span class="stat-sub" id="monthAvgSub">This month</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Goal Days</span>
+        <span class="stat-value" id="goalDaysVal">0 / 0</span>
+        <span class="stat-sub" id="goalPctSub">0% hit rate</span>
+      </div>
+    </section>
+
+    <!-- Calendar Card -->
+    <section class="card" aria-label="Monthly water intake calendar">
+      <div class="cal-header">
+        <div class="cal-title-wrap">
+          <h2 class="cal-month-title" id="monthTitle">—</h2>
+          <button type="button" class="today-chip" id="jumpTodayBtn">Today</button>
+        </div>
+        <div class="cal-nav">
+          <button type="button" class="cal-nav-btn" id="prevMonthBtn" aria-label="Previous month">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </button>
+          <button type="button" class="cal-nav-btn" id="nextMonthBtn" aria-label="Next month">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="weekdays" aria-hidden="true">
+        <div class="weekday">Sun</div>
+        <div class="weekday">Mon</div>
+        <div class="weekday">Tue</div>
+        <div class="weekday">Wed</div>
+        <div class="weekday">Thu</div>
+        <div class="weekday">Fri</div>
+        <div class="weekday">Sat</div>
+      </div>
+
+      <div class="days-grid" id="daysGrid">
+        <!-- Populated by JS -->
+      </div>
+
+      <div class="legend">
+        <span>Tap any day to edit</span>
+        <div class="legend-items">
+          <span class="legend-item"><i class="swatch" style="background:#f4f8fb"></i>0</span>
+          <span class="legend-item"><i class="swatch" style="background:#e0f2fe"></i>32</span>
+          <span class="legend-item"><i class="swatch" style="background:#bae6fd"></i>64</span>
+          <span class="legend-item"><i class="swatch" style="background:#38bdf8"></i>96</span>
+          <span class="legend-item"><i class="swatch" style="background:linear-gradient(135deg,#0284c7,#0d9488)"></i>128+ oz</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Reminder Modal -->
+  <div class="modal-backdrop" id="reminderModal" role="dialog" aria-modal="true" aria-labelledby="reminderModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 class="modal-title" id="reminderModalTitle">Hydration Reminders</h3>
+        <button type="button" class="icon-btn" id="closeReminderModal" aria-label="Close reminders dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="toggle-row">
+        <div>
+          <strong>In-App Water Reminders</strong>
+          <span>Gentle chime & alert while open</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="reminderEnabledInput" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="field">
+        <label for="reminderInterval">Remind me every</label>
+        <select id="reminderInterval">
+          <option value="60">1 hour</option>
+          <option value="120" selected>2 hours</option>
+          <option value="180">3 hours</option>
+          <option value="240">4 hours</option>
+        </select>
+      </div>
+
+      <div class="two-col">
+        <div class="field">
+          <label for="reminderStart">Start time</label>
+          <input type="time" id="reminderStart" value="08:00" />
+        </div>
+        <div class="field">
+          <label for="reminderEnd">End time</label>
+          <input type="time" id="reminderEnd" value="20:00" />
+        </div>
+      </div>
+
+      <div class="modal-note">
+        Phone browsers pause background timers when closed. For guaranteed alerts even with the app closed, download the recurring daily calendar reminder below and import it into your phone's calendar app.
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" id="saveReminderBtn">Save Reminders</button>
+        <button type="button" class="btn-secondary" id="testReminderBtn">Test Sound</button>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="downloadIcsBtn" style="width:100%">
+          Download Calendar Reminder (.ics)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add to Home Screen Modal -->
+  <div class="modal-backdrop" id="shortcutModal" role="dialog" aria-modal="true" aria-labelledby="shortcutModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 class="modal-title" id="shortcutModalTitle">Add Shortcut to Home Screen</h3>
+        <button type="button" class="icon-btn" id="closeShortcutModal" aria-label="Close home screen guide">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <ol class="steps-list">
+        <li>Open this saved <strong>Hydro32</strong> HTML file in <strong>Chrome</strong> on your phone.</li>
+        <li>Tap the <strong>⋮</strong> menu in the top-right corner of Chrome.</li>
+        <li>Choose <strong>Add to Home screen</strong>, name it <strong>Hydro32</strong>, and tap <strong>Add</strong>.</li>
+      </ol>
+      <div class="modal-note">
+        All logs, streaks, and sound settings are saved directly on your device in local browser storage—no internet or account needed.
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" id="gotItShortcutBtn">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "hydro32_data_v1";
+      const SETTINGS_KEY = "hydro32_settings_v1";
+      const INCREMENT_OZ = 32;
+      const GOAL_BOTTLES = 4; // 4 x 32 oz = 128 oz (1 gallon)
+      const GOAL_OZ = INCREMENT_OZ * GOAL_BOTTLES;
+      const RING_RADIUS = 50;
+      const RING_CIRC = 2 * Math.PI * RING_RADIUS;
+
+      const memoryFallback = {};
+
+      function safeGet(key) {
+        try {
+          return window.localStorage.getItem(key);
+        } catch (e) {
+          return memoryFallback[key] || null;
+        }
+      }
+
+      function safeSet(key, val) {
+        try {
+          window.localStorage.setItem(key, val);
+        } catch (e) {
+          memoryFallback[key] = val;
+        }
+      }
+
+      function loadLogs() {
+        try {
+          const raw = safeGet(STORAGE_KEY);
+          if (!raw) return {};
+          const parsed = JSON.parse(raw);
+          return parsed && typeof parsed === "object" ? parsed : {};
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function saveLogs() {
+        safeSet(STORAGE_KEY, JSON.stringify(logs));
+      }
+
+      function loadSettings() {
+        const defaults = {
+          sound: true,
+          reminderEnabled: false,
+          reminderIntervalMin: 120,
+          reminderStart: "08:00",
+          reminderEnd: "20:00",
+          lastReminderTs: 0
+        };
+        try {
+          const raw = safeGet(SETTINGS_KEY);
+          if (!raw) return defaults;
+          return Object.assign({}, defaults, JSON.parse(raw));
+        } catch (e) {
+          return defaults;
+        }
+      }
+
+      function saveSettings() {
+        safeSet(SETTINGS_KEY, JSON.stringify(settings));
+      }
+
+      function toKey(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+        const d = String(dateObj.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      function parseKey(key) {
+        const [y, m, d] = key.split("-").map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      function addDays(dateObj, delta) {
+        const copy = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+        copy.setDate(copy.getDate() + delta);
+        return copy;
+      }
+
+      function formatLongDate(dateObj) {
+        return dateObj.toLocaleDateString(undefined, {
+          weekday: "long",
+          month: "short",
+          day: "numeric",
+          year: "numeric"
+        });
+      }
+
+      // State
+      const today = new Date();
+      const todayKey = toKey(today);
+      let logs = loadLogs();
+      let settings = loadSettings();
+      let selectedKey = todayKey;
+      let viewYear = today.getFullYear();
+      let viewMonth = today.getMonth();
+      let reminderTimerId = null;
+      let toastTimerId = null;
+      let audioCtx = null;
+
+      // DOM Refs
+      const ringProgress = document.getElementById("ringProgress");
+      const heroOz = document.getElementById("heroOz");
+      const selectedLabel = document.getElementById("selectedLabel");
+      const goalBadge = document.getElementById("goalBadge");
+      const selectedDateHeading = document.getElementById("selectedDateHeading");
+      const bottleSlots = document.getElementById("bottleSlots");
+      const add32Btn = document.getElementById("add32Btn");
+      const sub32Btn = document.getElementById("sub32Btn");
+      const clearDayBtn = document.getElementById("clearDayBtn");
+      const bonusNote = document.getElementById("bonusNote");
+
+      const currentStreakVal = document.getElementById("currentStreakVal");
+      const bestStreakVal = document.getElementById("bestStreakVal");
+      const monthAvgVal = document.getElementById("monthAvgVal");
+      const monthAvgSub = document.getElementById("monthAvgSub");
+      const goalDaysVal = document.getElementById("goalDaysVal");
+      const goalPctSub = document.getElementById("goalPctSub");
+
+      const monthTitle = document.getElementById("monthTitle");
+      const daysGrid = document.getElementById("daysGrid");
+      const prevMonthBtn = document.getElementById("prevMonthBtn");
+      const nextMonthBtn = document.getElementById("nextMonthBtn");
+      const jumpTodayBtn = document.getElementById("jumpTodayBtn");
+
+      const soundToggleBtn = document.getElementById("soundToggleBtn");
+      const soundOnIcon = document.getElementById("soundOnIcon");
+      const soundOffIcon = document.getElementById("soundOffIcon");
+
+      const reminderBtn = document.getElementById("reminderBtn");
+      const reminderStrip = document.getElementById("reminderStrip");
+      const reminderStripText = document.getElementById("reminderStripText");
+      const manageReminderStripBtn = document.getElementById("manageReminderStripBtn");
+      const reminderModal = document.getElementById("reminderModal");
+      const closeReminderModal = document.getElementById("closeReminderModal");
+      const reminderEnabledInput = document.getElementById("reminderEnabledInput");
+      const reminderInterval = document.getElementById("reminderInterval");
+      const reminderStart = document.getElementById("reminderStart");
+      const reminderEnd = document.getElementById("reminderEnd");
+      const saveReminderBtn = document.getElementById("saveReminderBtn");
+      const testReminderBtn = document.getElementById("testReminderBtn");
+      const downloadIcsBtn = document.getElementById("downloadIcsBtn");
+
+      const shortcutBtn = document.getElementById("shortcutBtn");
+      const shortcutModal = document.getElementById("shortcutModal");
+      const closeShortcutModal = document.getElementById("closeShortcutModal");
+      const gotItShortcutBtn = document.getElementById("gotItShortcutBtn");
+
+      const toastEl = document.getElementById("toast");
+
+      ringProgress.style.strokeDasharray = `${RING_CIRC}`;
+
+      // Synthesized Web Audio Water Effects
+      function ensureAudio() {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playSplashDrop(pitchBoost = 0) {
+        if (!settings.sound) return;
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        // Rising bubbly droplet tone
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(320 + pitchBoost, now);
+        osc.frequency.exponentialRampToValueAtTime(760 + pitchBoost * 1.4, now + 0.11);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.22, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.2);
+
+        // Second tiny bubble pop
+        const osc2 = ctx.createOscillator();
+        const gain2 = ctx.createGain();
+        osc2.type = "sine";
+        osc2.frequency.setValueAtTime(520 + pitchBoost, now + 0.075);
+        osc2.frequency.exponentialRampToValueAtTime(1040 + pitchBoost * 1.2, now + 0.17);
+        gain2.gain.setValueAtTime(0.001, now + 0.075);
+        gain2.gain.linearRampToValueAtTime(0.11, now + 0.09);
+        gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc2.connect(gain2);
+        gain2.connect(ctx.destination);
+        osc2.start(now + 0.075);
+        osc2.stop(now + 0.24);
+
+        // Soft filtered water splash noise
+        const bufferSize = Math.floor(ctx.sampleRate * 0.14);
+        const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = noiseBuffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.setValueAtTime(1400, now);
+        filter.frequency.exponentialRampToValueAtTime(2600, now + 0.12);
+        filter.Q.value = 1.6;
+        const nGain = ctx.createGain();
+        nGain.gain.setValueAtTime(0.06, now);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        noise.connect(filter);
+        filter.connect(nGain);
+        nGain.connect(ctx.destination);
+        noise.start(now);
+      }
+
+      function playGoalCelebration() {
+        if (!settings.sound) return;
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const t = now + idx * 0.085;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.18, t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.4);
+        });
+      }
+
+      function playUndoDrop() {
+        if (!settings.sound) return;
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(460, now);
+        osc.frequency.exponentialRampToValueAtTime(210, now + 0.12);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.13, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      }
+
+      function playReminderChime(force = false) {
+        if (!force && !settings.sound) return;
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [660, 880].forEach((freq, i) => {
+          const t = now + i * 0.16;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.17, t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.38);
+        });
+      }
+
+      function showToast(msg, isWaterAlert = false) {
+        toastEl.textContent = msg;
+        toastEl.classList.toggle("water-alert", isWaterAlert);
+        toastEl.classList.add("show");
+        if (toastTimerId) clearTimeout(toastTimerId);
+        toastTimerId = setTimeout(() => {
+          toastEl.classList.remove("show");
+        }, isWaterAlert ? 4200 : 2200);
+      }
+
+      function getCount(key) {
+        const val = Number(logs[key]);
+        return Number.isFinite(val) && val > 0 ? Math.floor(val) : 0;
+      }
+
+      function setCount(key, count) {
+        const clean = Math.max(0, Math.floor(count));
+        if (clean === 0) {
+          delete logs[key];
+        } else {
+          logs[key] = clean;
+        }
+        saveLogs();
+      }
+
+      function computeStreaks() {
+        // Current streak ends today if goal met, otherwise counts consecutive days ending yesterday
+        let current = 0;
+        let cursor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        if (getCount(toKey(cursor)) < GOAL_BOTTLES) {
+          cursor = addDays(cursor, -1);
+        }
+        while (getCount(toKey(cursor)) >= GOAL_BOTTLES) {
+          current++;
+          cursor = addDays(cursor, -1);
+        }
+
+        // Best streak across all logged goal days
+        const goalKeys = Object.keys(logs)
+          .filter((k) => getCount(k) >= GOAL_BOTTLES)
+          .sort();
+        let best = 0;
+        let run = 0;
+        let prevDate = null;
+        for (const k of goalKeys) {
+          const d = parseKey(k);
+          if (prevDate) {
+            const diffDays = Math.round((d - prevDate) / 86400000);
+            run = diffDays === 1 ? run + 1 : 1;
+          } else {
+            run = 1;
+          }
+          if (run > best) best = run;
+          prevDate = d;
+        }
+        return { current, best };
+      }
+
+      function renderSoundUI() {
+        soundToggleBtn.classList.toggle("active", settings.sound);
+        soundOnIcon.style.display = settings.sound ? "block" : "none";
+        soundOffIcon.style.display = settings.sound ? "none" : "block";
+      }
+
+      function renderReminderUI() {
+        reminderBtn.classList.toggle("has-reminder", settings.reminderEnabled);
+        reminderBtn.classList.toggle("active", settings.reminderEnabled);
+        if (settings.reminderEnabled) {
+          const hrs = settings.reminderIntervalMin / 60;
+          reminderStrip.style.display = "flex";
+          reminderStripText.textContent = `Reminders on · Every ${hrs} hr${hrs > 1 ? "s" : ""} (${settings.reminderStart}–${settings.reminderEnd})`;
+        } else {
+          reminderStrip.style.display = "none";
+        }
+      }
+
+      function renderHero() {
+        const count = getCount(selectedKey);
+        const oz = count * INCREMENT_OZ;
+        const pct = Math.min(1, count / GOAL_BOTTLES);
+        ringProgress.style.strokeDashoffset = `${RING_CIRC * (1 - pct)}`;
+        heroOz.textContent = String(oz);
+
+        const selDate = parseKey(selectedKey);
+        const yestKey = toKey(addDays(today, -1));
+        if (selectedKey === todayKey) {
+          selectedLabel.textContent = "Today";
+        } else if (selectedKey === yestKey) {
+          selectedLabel.textContent = "Yesterday";
+        } else if (selectedKey > todayKey) {
+          selectedLabel.textContent = "Upcoming Day";
+        } else {
+          selectedLabel.textContent = "Past Day";
+        }
+
+        selectedDateHeading.textContent = formatLongDate(selDate);
+        goalBadge.textContent = count >= GOAL_BOTTLES ? "Goal hit! 1 gal+" : `${count} / ${GOAL_BOTTLES} bottles`;
+        goalBadge.classList.toggle("complete", count >= GOAL_BOTTLES);
+
+        bottleSlots.innerHTML = "";
+        for (let i = 1; i <= GOAL_BOTTLES; i++) {
+          const slot = document.createElement("button");
+          slot.type = "button";
+          slot.className = "slot" + (count >= i ? " filled" : "") + (count >= GOAL_BOTTLES ? " complete-slot" : "");
+          slot.setAttribute("aria-label", `Set day to ${i * INCREMENT_OZ} oz`);
+          slot.textContent = count >= i ? `💧 ${i * 32}` : `${i * 32}`;
+          slot.addEventListener("click", () => {
+            const prev = getCount(selectedKey);
+            const next = prev === i ? i - 1 : i;
+            updateDayCount(selectedKey, next);
+          });
+          bottleSlots.appendChild(slot);
+        }
+
+        sub32Btn.disabled = count === 0;
+        clearDayBtn.disabled = count === 0;
+
+        if (count > GOAL_BOTTLES) {
+          const extraOz = (count - GOAL_BOTTLES) * INCREMENT_OZ;
+          bonusNote.textContent = `+${extraOz} oz above your 1 gallon goal!`;
+        } else if (count === GOAL_BOTTLES) {
+          bonusNote.textContent = "Full gallon complete for this day.";
+        } else {
+          const left = (GOAL_BOTTLES - count) * INCREMENT_OZ;
+          bonusNote.textContent = `${left} oz remaining (${GOAL_BOTTLES - count} × 32 oz)`;
+        }
+      }
+
+      function renderStats() {
+        const { current, best } = computeStreaks();
+        currentStreakVal.textContent = `${current}d`;
+        bestStreakVal.textContent = `${best}d`;
+
+        const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+        const isCurrentMonth = viewYear === today.getFullYear() && viewMonth === today.getMonth();
+        const isFutureMonth = viewYear > today.getFullYear() || (viewYear === today.getFullYear() && viewMonth > today.getMonth());
+        const denomDays = isCurrentMonth ? today.getDate() : isFutureMonth ? 0 : daysInMonth;
+
+        let totalOz = 0;
+        let goalDays = 0;
+        for (let d = 1; d <= daysInMonth; d++) {
+          const key = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+          const c = getCount(key);
+          totalOz += c * INCREMENT_OZ;
+          if (c >= GOAL_BOTTLES) goalDays++;
+        }
+
+        const avgOz = denomDays > 0 ? Math.round(totalOz / denomDays) : 0;
+        const pct = denomDays > 0 ? Math.round((goalDays / denomDays) * 100) : 0;
+        const monthShort = new Date(viewYear, viewMonth, 1).toLocaleDateString(undefined, { month: "short" });
+
+        monthAvgVal.textContent = `${avgOz} oz`;
+        monthAvgSub.textContent = denomDays > 0 ? `${monthShort} (${denomDays}d)` : `${monthShort}`;
+        goalDaysVal.textContent = `${goalDays} / ${denomDays}`;
+        goalPctSub.textContent = `${pct}% hit rate`;
+      }
+
+      function renderCalendar() {
+        const firstDay = new Date(viewYear, viewMonth, 1);
+        const startWeekday = firstDay.getDay();
+        const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+        monthTitle.textContent = firstDay.toLocaleDateString(undefined, {
+          month: "long",
+          year: "numeric"
+        });
+
+        daysGrid.innerHTML = "";
+
+        for (let i = 0; i < startWeekday; i++) {
+          const spacer = document.createElement("div");
+          spacer.className = "day-cell empty";
+          daysGrid.appendChild(spacer);
+        }
+
+        for (let d = 1; d <= daysInMonth; d++) {
+          const key = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+          const count = getCount(key);
+          const oz = count * INCREMENT_OZ;
+          const tier = Math.min(4, count);
+
+          const cell = document.createElement("button");
+          cell.type = "button";
+          cell.className = "day-cell";
+          if (tier > 0) cell.classList.add(`tier-${tier}`);
+          if (key === todayKey) cell.classList.add("is-today");
+          if (key === selectedKey) cell.classList.add("is-selected");
+          if (key > todayKey && count === 0) cell.classList.add("future");
+          cell.setAttribute("aria-label", `${key}: ${oz} oz`);
+
+          let checkHtml = "";
+          if (count >= GOAL_BOTTLES) {
+            checkHtml = `<span class="day-check" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>`;
+          }
+
+          cell.innerHTML = `${checkHtml}<span class="day-num">${d}</span><span class="day-oz">${oz > 0 ? oz : ""}</span>`;
+          cell.addEventListener("click", () => {
+            selectedKey = key;
+            renderHero();
+            renderCalendar();
+          });
+          daysGrid.appendChild(cell);
+        }
+      }
+
+      function renderAll() {
+        renderSoundUI();
+        renderReminderUI();
+        renderHero();
+        renderStats();
+        renderCalendar();
+      }
+
+      function updateDayCount(key, nextCount) {
+        const prev = getCount(key);
+        const clamped = Math.max(0, Math.floor(nextCount));
+        setCount(key, clamped);
+
+        if (clamped > prev) {
+          if (prev < GOAL_BOTTLES && clamped >= GOAL_BOTTLES) {
+            playGoalCelebration();
+            showToast("128 oz goal reached! Nice work.", true);
+          } else {
+            playSplashDrop(Math.min(clamped, 6) * 45);
+            showToast(`Logged ${clamped * INCREMENT_OZ} oz`);
+          }
+        } else if (clamped < prev) {
+          playUndoDrop();
+          showToast(clamped === 0 ? "Day reset to 0 oz" : `Updated to ${clamped * INCREMENT_OZ} oz`);
+        }
+
+        renderHero();
+        renderStats();
+        renderCalendar();
+      }
+
+      // Reminder scheduler (in-app while page is open + optional Notification API)
+      function isWithinWindow(dateObj, startStr, endStr) {
+        const [sh, sm] = startStr.split(":").map(Number);
+        const [eh, em] = endStr.split(":").map(Number);
+        const mins = dateObj.getHours() * 60 + dateObj.getMinutes();
+        const startMins = sh * 60 + sm;
+        const endMins = eh * 60 + em;
+        return mins >= startMins && mins <= endMins;
+      }
+
+      function checkReminderTick() {
+        if (!settings.reminderEnabled) return;
+        const now = new Date();
+        if (!isWithinWindow(now, settings.reminderStart, settings.reminderEnd)) return;
+        if (getCount(todayKey) >= GOAL_BOTTLES) return;
+
+        const intervalMs = settings.reminderIntervalMin * 60 * 1000;
+        if (Date.now() - (settings.lastReminderTs || 0) >= intervalMs) {
+          settings.lastReminderTs = Date.now();
+          saveSettings();
+          playReminderChime();
+          const left = (GOAL_BOTTLES - getCount(todayKey)) * INCREMENT_OZ;
+          const message = `Time for 32 oz of water! ${left} oz left today.`;
+          showToast(`💧 ${message}`, true);
+          if ("Notification" in window && Notification.permission === "granted") {
+            try {
+              new Notification("Hydro32 Water Reminder", { body: message });
+            } catch (e) {
+              // Ignore notification failures in restricted previews
+            }
+          }
+        }
+      }
+
+      function restartReminderLoop() {
+        if (reminderTimerId) {
+          clearInterval(reminderTimerId);
+          reminderTimerId = null;
+        }
+        if (settings.reminderEnabled) {
+          reminderTimerId = setInterval(checkReminderTick, 30000);
+        }
+      }
+
+      function generateIcs() {
+        const [sh, sm] = settings.reminderStart.split(":").map(Number);
+        const pad = (n) => String(n).padStart(2, "0");
+        const y = today.getFullYear();
+        const m = pad(today.getMonth() + 1);
+        const d = pad(today.getDate());
+        const dtStart = `${y}${m}${d}T${pad(sh)}${pad(sm)}00`;
+        const dtEnd = `${y}${m}${d}T${pad(sh)}${pad(Math.min(59, sm + 15))}00`;
+
+        const icsLines = [
+          "BEGIN:VCALENDAR",
+          "VERSION:2.0",
+          "PRODID:-//Hydro32//Water Intake Reminder//EN",
+          "BEGIN:VEVENT",
+          `UID:hydro32-daily-reminder-${Date.now()}@local`,
+          `DTSTART:${dtStart}`,
+          `DTEND:${dtEnd}`,
+          "RRULE:FREQ=DAILY",
+          "SUMMARY:Drink 32 oz Water (Hydro32)",
+          "DESCRIPTION:Daily reminder to hit your 128 oz (4 x 32 oz) water intake goal.",
+          "BEGIN:VALARM",
+          "ACTION:DISPLAY",
+          "DESCRIPTION:Drink 32 oz of water!",
+          "TRIGGER:PT0M",
+          "END:VALARM",
+          "END:VEVENT",
+          "END:VCALENDAR"
+        ].join("\r\n");
+
+        const blob = new Blob([icsLines], { type: "text/calendar;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "hydro32-daily-reminder.ics";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast("Reminder file (.ics) downloaded");
+      }
+
+      // Wire events
+      add32Btn.addEventListener("click", () => {
+        updateDayCount(selectedKey, getCount(selectedKey) + 1);
+      });
+
+      sub32Btn.addEventListener("click", () => {
+        const cur = getCount(selectedKey);
+        if (cur > 0) updateDayCount(selectedKey, cur - 1);
+      });
+
+      clearDayBtn.addEventListener("click", () => {
+        if (getCount(selectedKey) > 0) updateDayCount(selectedKey, 0);
+      });
+
+      prevMonthBtn.addEventListener("click", () => {
+        viewMonth--;
+        if (viewMonth < 0) {
+          viewMonth = 11;
+          viewYear--;
+        }
+        renderStats();
+        renderCalendar();
+      });
+
+      nextMonthBtn.addEventListener("click", () => {
+        viewMonth++;
+        if (viewMonth > 11) {
+          viewMonth = 0;
+          viewYear++;
+        }
+        renderStats();
+        renderCalendar();
+      });
+
+      jumpTodayBtn.addEventListener("click", () => {
+        viewYear = today.getFullYear();
+        viewMonth = today.getMonth();
+        selectedKey = todayKey;
+        renderAll();
+      });
+
+      soundToggleBtn.addEventListener("click", () => {
+        settings.sound = !settings.sound;
+        saveSettings();
+        renderSoundUI();
+        if (settings.sound) {
+          playSplashDrop(40);
+          showToast("Water sounds on");
+        } else {
+          showToast("Water sounds muted");
+        }
+      });
+
+      function openReminderModal() {
+        reminderEnabledInput.checked = settings.reminderEnabled;
+        reminderInterval.value = String(settings.reminderIntervalMin);
+        reminderStart.value = settings.reminderStart;
+        reminderEnd.value = settings.reminderEnd;
+        reminderModal.classList.add("open");
+      }
+
+      reminderBtn.addEventListener("click", openReminderModal);
+      manageReminderStripBtn.addEventListener("click", openReminderModal);
+      closeReminderModal.addEventListener("click", () => reminderModal.classList.remove("open"));
+      reminderModal.addEventListener("click", (e) => {
+        if (e.target === reminderModal) reminderModal.classList.remove("open");
+      });
+
+      saveReminderBtn.addEventListener("click", () => {
+        settings.reminderEnabled = reminderEnabledInput.checked;
+        settings.reminderIntervalMin = Number(reminderInterval.value) || 120;
+        settings.reminderStart = reminderStart.value || "08:00";
+        settings.reminderEnd = reminderEnd.value || "20:00";
+        if (settings.reminderEnabled) {
+          settings.lastReminderTs = Date.now();
+          if ("Notification" in window && Notification.permission === "default") {
+            Notification.requestPermission().catch(() => {});
+          }
+        }
+        saveSettings();
+        renderReminderUI();
+        restartReminderLoop();
+        reminderModal.classList.remove("open");
+        showToast(settings.reminderEnabled ? "Reminders saved & active" : "Reminders turned off");
+      });
+
+      testReminderBtn.addEventListener("click", () => {
+        playReminderChime(true);
+        showToast("💧 Time for 32 oz of water!", true);
+      });
+
+      downloadIcsBtn.addEventListener("click", generateIcs);
+
+      shortcutBtn.addEventListener("click", () => shortcutModal.classList.add("open"));
+      closeShortcutModal.addEventListener("click", () => shortcutModal.classList.remove("open"));
+      gotItShortcutBtn.addEventListener("click", () => shortcutModal.classList.remove("open"));
+      shortcutModal.addEventListener("click", (e) => {
+        if (e.target === shortcutModal) shortcutModal.classList.remove("open");
+      });
+
+      // Init
+      renderAll();
+      restartReminderLoop();
+    })();
+  </script>
+  <script>
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
